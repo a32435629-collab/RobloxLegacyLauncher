@@ -10,7 +10,7 @@ A Windows desktop launcher for discovering, downloading, verifying and managing 
 - Fetch the build's \`rbxPkgManifest.txt\` package manifest.
 - Download ZIP packages with a bounded three-worker queue and live transfer progress.
 - Validate downloaded package sizes and MD5 checksums against the package manifest.
-- Extract packages into a staging directory and atomically replace the local installation after the player executable is found.
+- Extract packages using Roblox package-to-directory mappings into a staging directory, then replace the local installation after the player executable is found.
 - Save installed builds in the local library, launch them, or remove them.
 - Store data under \`%LOCALAPPDATA%\\RobloxLegacyLauncher\`.
 - Export deployment search results to text files.
