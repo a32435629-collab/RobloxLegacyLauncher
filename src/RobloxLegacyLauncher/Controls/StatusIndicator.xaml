@@ -1,1 +1,3 @@
-<UserControl x:Class="RobloxLegacyLauncher.Controls.StatusIndicator" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"><Grid /></UserControl>
+<UserControl x:Class="RobloxLegacyLauncher.Controls.StatusIndicator" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Border Background="#14251F" BorderBrush="#234A3B" BorderThickness="1" CornerRadius="20" Padding="11,6"><StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="{Binding IndicatorBrush, FallbackValue=#70D5A5}" Margin="0,0,8,0"/><TextBlock Text="{Binding Status, FallbackValue=Ready}" Foreground="{StaticResource TextBrush}" FontSize="10" VerticalAlignment="Center"/></StackPanel></Border>
+</UserControl>
