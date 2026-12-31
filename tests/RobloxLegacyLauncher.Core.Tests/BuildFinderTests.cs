@@ -14,4 +14,12 @@ public sealed class BuildFinderTests
     }
     [Fact]
     public async Task FindsByGuid() => Assert.Single(await new RobloxBuildFinder(new FakeHistory()).SearchAsync("f4ef37727acd4f8a"));
+
+    [Fact]
+    public async Task FindsByVersionPrefixedGuid() =>
+        Assert.Single(await new RobloxBuildFinder(new FakeHistory()).SearchAsync("version-f4ef37727acd4f8a"));
+
+    [Fact]
+    public async Task EmptyQueryReturnsAllAvailableBuilds() =>
+        Assert.Single(await new RobloxBuildFinder(new FakeHistory()).SearchAsync(""));
 }

@@ -16,15 +16,14 @@ public sealed class LibraryViewModel(IBuildFinder finder, ILocalStorageService s
 
     public async Task SearchAsync(CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(Query)) { Status = "Enter a search query."; return; }
-        Status = "Searching deployment history…";
+        Status = string.IsNullOrWhiteSpace(Query) ? "Loading all available Windows Player history…" : "Searching all available Windows Player history…";
         try
         {
             var results = await finder.SearchAsync(Query.Trim(), cancellationToken);
             Builds.Clear();
             foreach (var build in results) Builds.Add(build);
             SelectedBuild = Builds.FirstOrDefault();
-            Status = $"Found {Builds.Count} build(s).";
+            Status = string.IsNullOrWhiteSpace(Query) ? $"Loaded {Builds.Count} available build record(s)." : $"Found {Builds.Count} build(s).";
         }
         catch (Exception ex) { Status = $"Search failed: {ex.Message}"; }
     }
