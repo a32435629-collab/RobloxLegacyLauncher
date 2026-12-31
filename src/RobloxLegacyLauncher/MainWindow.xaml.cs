@@ -78,7 +78,7 @@ public partial class MainWindow : Window
     private void SetStatus(string message, bool success)
     {
         FooterStatus.Text = "●  " + message;
-        FooterStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(success ? "#70D5A5" : "#F0A36D"));
+        FooterStatus.Foreground = new SolidColorBrush(success ? Color.FromRgb(112, 213, 165) : Color.FromRgb(240, 163, 109));
     }
 
     private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
