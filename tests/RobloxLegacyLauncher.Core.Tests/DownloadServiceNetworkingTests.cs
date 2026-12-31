@@ -13,9 +13,24 @@ public sealed class DownloadServiceNetworkingTests
     {
         using var handler = RobloxHttpClient.CreateHandler();
 
-        Assert.Equal(SslProtocols.Tls12 | SslProtocols.Tls13, handler.SslOptions.EnabledSslProtocols);
+        Assert.Equal(SslProtocols.Tls12, handler.SslOptions.EnabledSslProtocols);
         Assert.Null(handler.SslOptions.RemoteCertificateValidationCallback);
         Assert.True(handler.UseProxy);
+    }
+
+    [Fact]
+    public void PackageMirrors_ContainsIndependentRobloxCdnAndS3Endpoints()
+    {
+        var mirrors = RobloxEndpoints.GetPackageMirrors(
+            new Uri("https://setup.rbxcdn.com/version-test-RobloxApp.zip"));
+
+        Assert.Contains(mirrors, uri => uri.Host == "setup.rbxcdn.com");
+        Assert.Contains(mirrors, uri => uri.Host == "setup-ak.rbxcdn.com");
+        Assert.Contains(mirrors, uri => uri.Host == "setup-cfly.rbxcdn.com");
+        Assert.Contains(mirrors, uri => uri.Host == "roblox-setup.cachefly.net");
+        Assert.Contains(mirrors, uri =>
+            uri.Host == "s3.amazonaws.com" &&
+            uri.AbsolutePath == "/setup.roblox.com/version-test-RobloxApp.zip");
     }
 
     [Fact]
