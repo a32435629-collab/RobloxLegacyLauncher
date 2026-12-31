@@ -67,7 +67,7 @@ public partial class MainWindow : Window
     {
         var query = (LibraryPage.Visibility == Visibility.Visible ? LibraryQuery.Text : BuildQuery.Text).Trim();
         if (sender is Button button) button.IsEnabled = false;
-        SetStatus(string.IsNullOrWhiteSpace(query) ? "Loading all available Windows Player history from CDN mirrors…" : "Searching all available Windows Player history sources…", true);
+        SetStatus(string.IsNullOrWhiteSpace(query) ? "Loading Windows Player history and historical archive (2010–present)…" : "Searching Roblox deployment history and historical archives…", true);
         try
         {
             _lastResults = await _services.BuildFinder.SearchAsync(query);
@@ -82,7 +82,7 @@ public partial class MainWindow : Window
             }
 
             ShowSelectedBuild();
-            SearchStatus.Text = $"Found {_lastResults.Count} Windows Player deployment record(s) across configured history mirrors. Select one to verify its package manifest and installation availability.";
+            SearchStatus.Text = $"Found {_lastResults.Count} Windows Player record(s), including archived historical releases. CDN builds require a live manifest; archive builds are downloaded from their preserved directory tree.";
             SetStatus($"Search complete · {_lastResults.Count} match(es)", true);
         }
         catch (Exception ex)
@@ -101,7 +101,7 @@ public partial class MainWindow : Window
     {
         if (BuildList.SelectedIndex < 0 || BuildList.SelectedIndex >= _lastResults.Count) return;
         var build = _lastResults[BuildList.SelectedIndex];
-        BuildResults.Text = $"Channel: {build.Channel}{Environment.NewLine}Version: {build.Version}{Environment.NewLine}Deployment ID: version-{build.VersionGuid}{Environment.NewLine}Git hash: {build.GitHash}{Environment.NewLine}Date: {build.Timestamp?.ToLocalTime().ToString("g") ?? "Not present in history"}";
+        BuildResults.Text = $"Channel: {build.Channel}{Environment.NewLine}Version: {build.Version}{Environment.NewLine}Deployment ID: version-{build.VersionGuid}{Environment.NewLine}Git hash: {build.GitHash}{Environment.NewLine}Date: {build.Timestamp?.ToLocalTime().ToString("g") ?? "Not present in history"}{Environment.NewLine}Source: {(build.ArchiveUri is null ? "Roblox deployment CDN" : "Historical archive")}{(build.ArchiveUri is null ? "" : Environment.NewLine + build.ArchiveUri)}";
     }
 
     private async void DownloadInstall_Click(object sender, RoutedEventArgs e)
@@ -123,80 +123,81 @@ public partial class MainWindow : Window
             var stagingDirectory = installDirectory + ".installing";
             Directory.CreateDirectory(downloadDirectory);
 
-            SetStatus($"Reading Roblox package manifest for {build.Version}…", true);
-            // Do not guess package URLs when a deployment manifest is unavailable.
-            // Old Roblox deployments are often removed from the CDN; fail with a clear
-            // availability error rather than attempting an unverified RobloxApp.zip URL.
-            var manifest = await _services.Metadata.GetManifestAsync(build.VersionGuid);
-
-            var packages = manifest.Files
-                .Where(file => file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                .Select(file => new BuildPackage
-                {
-                    Name = file.Name,
-                    DestinationFileName = file.Name,
-                    DownloadUri = file.Uri,
-                    ExpectedMd5 = file.Md5,
-                    ExpectedCompressedSize = file.CompressedSize
-                })
-                .ToArray();
-
-            if (packages.Length == 0)
-                throw new InvalidDataException("The Roblox package manifest contains no downloadable ZIP packages.");
-
-            var downloaded = new string[packages.Length];
-            using (var semaphore = new SemaphoreSlim(3, 3))
+            if (build.ArchiveUri is not null)
             {
-                var completed = 0;
-                var tasks = packages.Select(async (package, index) =>
-                {
-                    await semaphore.WaitAsync();
-                    try
+                SetStatus($"Downloading archived historical client {build.Version}…", true);
+                await _services.LegacyArchive.DownloadBuildAsync(build, stagingDirectory);
+            }
+            else
+            {
+                SetStatus($"Reading Roblox package manifest for {build.Version}…", true);
+                var manifest = await _services.Metadata.GetManifestAsync(build.VersionGuid);
+                var packages = manifest.Files
+                    .Where(file => file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    .Select(file => new BuildPackage
                     {
-                        SetStatus($"Downloading {index + 1}/{packages.Length}: {package.Name}", true);
-                        var packageProgress = new Progress<DownloadProgressInfo>(info =>
-                            SetStatus($"Downloading {package.Name}: {info.BytesReceived / 1024d / 1024d:F1} MB", true));
-                        var filePath = await _services.Downloads.DownloadAsync(package, downloadDirectory, packageProgress);
-                        if (!string.IsNullOrWhiteSpace(package.ExpectedMd5))
+                        Name = file.Name,
+                        DestinationFileName = file.Name,
+                        DownloadUri = file.Uri,
+                        ExpectedMd5 = file.Md5,
+                        ExpectedCompressedSize = file.CompressedSize
+                    })
+                    .ToArray();
+
+                if (packages.Length == 0)
+                    throw new InvalidDataException("The Roblox package manifest contains no downloadable ZIP packages.");
+
+                var downloaded = new string[packages.Length];
+                using (var semaphore = new SemaphoreSlim(3, 3))
+                {
+                    var completed = 0;
+                    var tasks = packages.Select(async (package, index) =>
+                    {
+                        await semaphore.WaitAsync();
+                        try
                         {
-                            SetStatus($"Verifying {package.Name}…", true);
-                            if (!await _services.Integrity.VerifyMd5Async(filePath, package.ExpectedMd5))
-                                throw new InvalidDataException($"MD5 verification failed for {package.Name}. The package will not be installed.");
+                            SetStatus($"Downloading {index + 1}/{packages.Length}: {package.Name}", true);
+                            var packageProgress = new Progress<DownloadProgressInfo>(info =>
+                                SetStatus($"Downloading {package.Name}: {info.BytesReceived / 1024d / 1024d:F1} MB", true));
+                            var filePath = await _services.Downloads.DownloadAsync(package, downloadDirectory, packageProgress);
+                            if (!string.IsNullOrWhiteSpace(package.ExpectedMd5))
+                            {
+                                SetStatus($"Verifying {package.Name}…", true);
+                                if (!await _services.Integrity.VerifyMd5Async(filePath, package.ExpectedMd5))
+                                    throw new InvalidDataException($"MD5 verification failed for {package.Name}. The package will not be installed.");
+                            }
+                            downloaded[index] = filePath;
+                            var count = Interlocked.Increment(ref completed);
+                            SetStatus($"Downloaded and checked {count}/{packages.Length} packages.", true);
                         }
-                        else
-                        {
-                            SetStatus($"Downloaded {package.Name}; manifest supplied no checksum.", false);
-                        }
-                        downloaded[index] = filePath;
-                        var count = Interlocked.Increment(ref completed);
-                        SetStatus($"Downloaded and checked {count}/{packages.Length} packages.", true);
-                    }
-                    finally { semaphore.Release(); }
-                });
-                await Task.WhenAll(tasks);
+                        finally { semaphore.Release(); }
+                    });
+                    await Task.WhenAll(tasks);
+                }
+
+                SetStatus("Extracting Roblox client packages…", true);
+                if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, true);
+                Directory.CreateDirectory(stagingDirectory);
+                for (var i = 0; i < downloaded.Length; i++)
+                {
+                    var relativeDirectory = GetPackageExtractionDirectory(packages[i].Name);
+                    if (relativeDirectory is null) continue;
+                    var destination = Path.Combine(stagingDirectory, relativeDirectory);
+                    Directory.CreateDirectory(destination);
+                    ZipFile.ExtractToDirectory(downloaded[i], destination, true);
+                }
             }
 
-            SetStatus("Extracting Roblox client packages…", true);
-            if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, true);
-            Directory.CreateDirectory(stagingDirectory);
-            for (var i = 0; i < downloaded.Length; i++)
+            var executableNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                var packageName = packages[i].Name;
-                var relativeDirectory = GetPackageExtractionDirectory(packageName);
-                if (relativeDirectory is null) continue; // Optional runtime installer package.
-                var destination = Path.Combine(stagingDirectory, relativeDirectory);
-                Directory.CreateDirectory(destination);
-                ZipFile.ExtractToDirectory(downloaded[i], destination, true);
-            }
-
-            var playerPath = Directory.EnumerateFiles(stagingDirectory, "RobloxPlayerBeta.exe", SearchOption.AllDirectories).FirstOrDefault();
+                "RobloxPlayerBeta.exe", "RobloxPlayerLauncher.exe", "Roblox.exe", "RobloxApp.exe"
+            };
+            var playerPath = Directory.EnumerateFiles(stagingDirectory, "*.exe", SearchOption.AllDirectories)
+                .FirstOrDefault(path => executableNames.Contains(Path.GetFileName(path)));
             if (playerPath is null)
-            {
-                var launcherPath = Directory.EnumerateFiles(stagingDirectory, "RobloxPlayerLauncher.exe", SearchOption.AllDirectories).FirstOrDefault();
-                if (launcherPath is null)
-                    throw new FileNotFoundException("Downloaded packages did not contain RobloxPlayerBeta.exe or RobloxPlayerLauncher.exe.");
-                playerPath = launcherPath;
-            }
+                throw new FileNotFoundException(
+                    "The downloaded build does not contain a recognized Roblox Windows client executable. " +
+                    "The archive may be incomplete or contain source-era files that cannot be launched by this installer.");
 
             if (Directory.Exists(installDirectory)) Directory.Delete(installDirectory, true);
             Directory.Move(stagingDirectory, installDirectory);
