@@ -29,7 +29,9 @@ public sealed class RobloxBuildFinder(IDeployHistoryService history, ILegacyArch
 
         var combined = historyBuilds.Concat(archiveBuilds)
             .GroupBy(build => build.VersionGuid, StringComparer.OrdinalIgnoreCase)
-            .Select(group => group.First())
+            // Keep the archive URL when the same deployment is also present in history:
+            // old CDN manifests may have been removed while the archived tree remains.
+            .Select(group => group.OrderByDescending(build => build.ArchiveUri is not null).First())
             .ToArray();
 
         if (string.IsNullOrWhiteSpace(query)) return combined;
