@@ -3,7 +3,7 @@
 <TextBlock Text="BUILD LIBRARY" Foreground="#8995AA" FontSize="11" FontWeight="Bold"/><TextBlock Text="Discover builds." Foreground="#E8EDF8" FontSize="28" FontWeight="SemiBold" Margin="0,7,0,18"/>
 <Border Background="#111827" BorderBrush="#202B3D" BorderThickness="1" CornerRadius="14" Padding="18"><StackPanel>
 <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Background="#0B1220" Foreground="#EDF2FF" BorderBrush="#2A3850" Padding="12" />
-<TextBlock Text="{Binding Status}" Foreground="#8995AA" Margin="0,10,0,10"/>
+<WrapPanel Margin="0,10,0,10"><Button Content="Search history" Click="Search_Click" Padding="14,8" Margin="0,0,8,0"/><Button Content="Save selected" Click="Save_Click" Padding="14,8"/></WrapPanel><TextBlock Text="{Binding Status}" Foreground="#8995AA" Margin="0,0,0,10"/>
 <ListBox x:Name="BuildsList" ItemsSource="{Binding Builds}" SelectedItem="{Binding SelectedBuild}" Background="#0B1220" Foreground="#EDF2FF" BorderBrush="#2A3850" Height="320">
 <ListBox.ItemTemplate><DataTemplate><Border Padding="10" BorderBrush="#202B3D" BorderThickness="0,0,0,1"><StackPanel><TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"/><TextBlock Text="{Binding VersionGuid}" Foreground="#8995AA" FontSize="11"/></StackPanel></Border></DataTemplate></ListBox.ItemTemplate></ListBox>
 </StackPanel></Border>
