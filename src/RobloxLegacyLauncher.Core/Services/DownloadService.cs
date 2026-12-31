@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using RobloxLegacyLauncher.Core.Exceptions;
 using RobloxLegacyLauncher.Core.Interfaces;
