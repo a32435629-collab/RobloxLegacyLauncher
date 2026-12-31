@@ -14,6 +14,7 @@ public partial class MainWindow : Window
 {
     private readonly string _dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RobloxLegacyLauncher");
     private readonly LauncherServices _services;
+    private IReadOnlyList<RobloxBuild> _allResults = Array.Empty<RobloxBuild>();
     private IReadOnlyList<RobloxBuild> _lastResults = Array.Empty<RobloxBuild>();
     private IReadOnlyList<RobloxBuild> _savedBuilds = Array.Empty<RobloxBuild>();
     private bool _isInstalling;
@@ -70,9 +71,8 @@ public partial class MainWindow : Window
         SetStatus(string.IsNullOrWhiteSpace(query) ? "Loading Windows Player history and historical archive (2010–present)…" : "Searching Roblox deployment history and historical archives…", true);
         try
         {
-            _lastResults = await _services.BuildFinder.SearchAsync(query);
-            BuildList.ItemsSource = _lastResults.Select(build => $"{build.Channel}  ·  {build.Version}  ·  {build.VersionGuid}").ToArray();
-            BuildList.SelectedIndex = _lastResults.Count > 0 ? 0 : -1;
+            _allResults = await _services.BuildFinder.SearchAsync(query);
+            ApplyBuildFilter();
             if (_lastResults.Count == 0)
             {
                 BuildResults.Text = $"No parsed WindowsPlayer builds matched '{query}'.";
@@ -82,7 +82,7 @@ public partial class MainWindow : Window
             }
 
             ShowSelectedBuild();
-            SearchStatus.Text = $"Found {_lastResults.Count} Windows Player record(s), including archived historical releases. CDN builds require a live manifest; archive builds are downloaded from their preserved directory tree.";
+            SearchStatus.Text = $"Found {_allResults.Count} record(s); {_lastResults.Count} shown by the current source filter. Archived copies bypass the Roblox CDN manifest.";
             SetStatus($"Search complete · {_lastResults.Count} match(es)", true);
         }
         catch (Exception ex)
@@ -93,6 +93,32 @@ public partial class MainWindow : Window
             SetStatus("Connection failed", false);
         }
         finally { if (sender is Button b) b.IsEnabled = true; }
+    }
+
+    private void BuildSourceFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_allResults.Count > 0) ApplyBuildFilter();
+    }
+
+    private void ApplyBuildFilter()
+    {
+        var mode = BuildSourceFilter.SelectedIndex;
+        _lastResults = _allResults.Where(build => mode switch
+        {
+            1 => build.ArchiveUri is not null,
+            2 => build.ArchiveUri is null,
+            _ => true
+        }).ToArray();
+
+        BuildList.ItemsSource = _lastResults.Select(build =>
+            $"{(build.ArchiveUri is null ? "[CDN]" : "[ARCHIVE]")}  {build.Channel}  ·  {build.Version}  ·  {build.VersionGuid}").ToArray();
+        BuildList.SelectedIndex = _lastResults.Count > 0 ? 0 : -1;
+
+        if (_allResults.Count > 0 && _lastResults.Count == 0)
+        {
+            BuildResults.Text = "No builds match this source filter. Select All sources or search another version.";
+            SearchStatus.Text = $"The search returned {_allResults.Count} record(s), but none match the selected source.";
+        }
     }
 
     private void BuildList_SelectionChanged(object sender, SelectionChangedEventArgs e) => ShowSelectedBuild();
