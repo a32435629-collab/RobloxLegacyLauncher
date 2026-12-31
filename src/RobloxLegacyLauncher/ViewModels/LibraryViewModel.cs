@@ -29,6 +29,9 @@ public sealed class LibraryViewModel(IBuildFinder finder, ILocalStorageService s
         catch (Exception ex) { Status = $"Search failed: {ex.Message}"; }
     }
 
-    public Task SaveAsync(RobloxBuild build, CancellationToken cancellationToken = default)
-        => storage.SaveBuildAsync(build, cancellationToken);
+    public async Task SaveAsync(RobloxBuild build, CancellationToken cancellationToken = default)
+    {
+        await storage.SaveBuildAsync(build, cancellationToken);
+        Status = $"Saved {build.DisplayName}.";
+    }
 }
