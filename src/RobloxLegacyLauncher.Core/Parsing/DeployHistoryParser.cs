@@ -6,7 +6,7 @@ namespace RobloxLegacyLauncher.Core.Parsing;
 
 public sealed class DeployHistoryParser
 {
-    private static readonly Regex Hash = new(@"(?i)\b[0-9a-f]{32}\b", RegexOptions.Compiled);
+    private static readonly Regex Hash = new(@"(?i)\b[0-9a-f]{16,32}\b", RegexOptions.Compiled);
     private static readonly Regex Git = new(@"(?i)\b[0-9a-f]{40}\b", RegexOptions.Compiled);
     private static readonly Regex Version = new(@"\b\d+\.\d+\.\d+\.\d+\b", RegexOptions.Compiled);
 
