@@ -55,9 +55,8 @@ public partial class MainWindow : Window
     private async void FindBuild_Click(object sender, RoutedEventArgs e)
     {
         var query = (LibraryPage.Visibility == Visibility.Visible ? LibraryQuery.Text : BuildQuery.Text).Trim();
-        if (string.IsNullOrWhiteSpace(query)) { SetStatus("Enter a build hash, version or identifier.", false); return; }
         if (sender is Button button) button.IsEnabled = false;
-        SetStatus("Downloading and parsing Roblox deployment history…", true);
+        SetStatus(string.IsNullOrWhiteSpace(query) ? "Loading all available Windows Player history from CDN mirrors…" : "Searching all available Windows Player history sources…", true);
         try
         {
             _lastResults = await _services.BuildFinder.SearchAsync(query);
@@ -66,13 +65,13 @@ public partial class MainWindow : Window
             if (_lastResults.Count == 0)
             {
                 BuildResults.Text = $"No parsed WindowsPlayer builds matched '{query}'.";
-                SearchStatus.Text = "History loaded, but no matching build records were parsed.";
+                SearchStatus.Text = "Sources were queried, but no matching records were returned. This does not prove that Roblox never published the build; old history entries and binaries may have been removed.";
                 SetStatus("Search complete · no matches", true);
                 return;
             }
 
             ShowSelectedBuild();
-            SearchStatus.Text = $"Found {_lastResults.Count} parsed deployment record(s). Select one and choose Download & install.";
+            SearchStatus.Text = $"Found {_lastResults.Count} Windows Player deployment record(s) across configured history mirrors. Select one to verify its package manifest and installation availability.";
             SetStatus($"Search complete · {_lastResults.Count} match(es)", true);
         }
         catch (Exception ex)
@@ -91,7 +90,7 @@ public partial class MainWindow : Window
     {
         if (BuildList.SelectedIndex < 0 || BuildList.SelectedIndex >= _lastResults.Count) return;
         var build = _lastResults[BuildList.SelectedIndex];
-        BuildResults.Text = $"Channel: {build.Channel}{Environment.NewLine}Version: {build.Version}{Environment.NewLine}Deployment ID: {build.VersionGuid}{Environment.NewLine}Git hash: {build.GitHash}{Environment.NewLine}Date: {build.Timestamp?.ToLocalTime().ToString("g") ?? "Not present in history"}";
+        BuildResults.Text = $"Channel: {build.Channel}{Environment.NewLine}Version: {build.Version}{Environment.NewLine}Deployment ID: version-{build.VersionGuid}{Environment.NewLine}Git hash: {build.GitHash}{Environment.NewLine}Date: {build.Timestamp?.ToLocalTime().ToString("g") ?? "Not present in history"}";
     }
 
     private async void DownloadInstall_Click(object sender, RoutedEventArgs e)
