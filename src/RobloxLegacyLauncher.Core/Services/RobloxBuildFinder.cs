@@ -10,20 +10,22 @@ public sealed class RobloxBuildFinder(IDeployHistoryService history, ILegacyArch
     {
         var archiveTask = archive.SearchAsync(query, cancellationToken);
         IReadOnlyList<RobloxBuild> historyBuilds = [];
+        IReadOnlyList<RobloxBuild> archiveBuilds = [];
         Exception? historyFailure = null;
+        Exception? archiveFailure = null;
 
-        try
-        {
-            historyBuilds = await history.GetBuildsAsync(cancellationToken: cancellationToken);
-        }
+        try { historyBuilds = await history.GetBuildsAsync(cancellationToken: cancellationToken); }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex) { historyFailure = ex; }
 
-        var archiveBuilds = await archiveTask;
-        if (historyFailure is not null && archiveBuilds.Count == 0)
+        try { archiveBuilds = await archiveTask; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception ex) { archiveFailure = ex; }
+
+        if (historyFailure is not null && archiveFailure is not null)
             throw new HttpRequestException(
-                "Roblox deployment history and the historical archive could not provide any build records.",
-                historyFailure);
+                "Roblox deployment history and the historical archive are both unavailable.",
+                new AggregateException(historyFailure, archiveFailure));
 
         var combined = historyBuilds.Concat(archiveBuilds)
             .GroupBy(build => build.VersionGuid, StringComparer.OrdinalIgnoreCase)
