@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using System.Web;
+using System.Net;
 using RobloxLegacyLauncher.Core.Interfaces;
 using RobloxLegacyLauncher.Core.Models;
 
@@ -172,7 +172,7 @@ public sealed class LegacyArchiveService(HttpClient httpClient) : ILegacyArchive
     {
         foreach (Match match in Href.Matches(html))
         {
-            var value = HttpUtility.HtmlDecode(match.Groups["url"].Value);
+            var value = WebUtility.HtmlDecode(match.Groups["url"].Value);
             if (value is "." or "./" or "../" or "#") continue;
             if (!Uri.TryCreate(page, value, out var uri)) continue;
             if (!uri.Host.Equals(ArchiveRoot.Host, StringComparison.OrdinalIgnoreCase) ||
