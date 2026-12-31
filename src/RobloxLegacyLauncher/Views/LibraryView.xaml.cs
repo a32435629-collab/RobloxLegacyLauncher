@@ -21,6 +21,5 @@ public partial class LibraryView : UserControl
             return;
 
         await viewModel.SaveAsync(build);
-        viewModel.Status = $"Saved {build.DisplayName}.";
     }
 }
