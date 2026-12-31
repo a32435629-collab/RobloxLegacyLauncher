@@ -1,24 +1,26 @@
 using System.Diagnostics;
 using System.IO;
-using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using RobloxLegacyLauncher.Core.Models;
+using RobloxLegacyLauncher.Infrastructure.DependencyInjection;
 
 namespace RobloxLegacyLauncher;
 
 public partial class MainWindow : Window
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
-    private const string HistoryUrl = "https://setup-rbxcdn.github.io/DeployHistory.txt";
     private readonly string _dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RobloxLegacyLauncher");
+    private readonly LauncherServices _services;
+    private IReadOnlyList<RobloxBuild> _lastResults = Array.Empty<RobloxBuild>();
 
     public MainWindow()
     {
         InitializeComponent();
         Directory.CreateDirectory(_dataRoot);
         StoragePath.Text = _dataRoot;
+        _services = ServiceRegistration.Create(dataDirectory: _dataRoot);
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -47,24 +49,25 @@ public partial class MainWindow : Window
 
     private async void FindBuild_Click(object sender, RoutedEventArgs e)
     {
-        var inLibrary = LibraryPage.Visibility == Visibility.Visible;
-        var query = (inLibrary ? LibraryQuery.Text : BuildQuery.Text).Trim();
+        var query = (LibraryPage.Visibility == Visibility.Visible ? LibraryQuery.Text : BuildQuery.Text).Trim();
         if (string.IsNullOrWhiteSpace(query)) { SetStatus("Enter a build hash, version or identifier.", false); return; }
         if (sender is Button button) button.IsEnabled = false;
-        SetStatus("Connecting to deployment history…", true);
+        SetStatus("Downloading and parsing Roblox deployment history…", true);
         try
         {
-            using var response = await Http.GetAsync(HistoryUrl);
-            response.EnsureSuccessStatusCode();
-            var history = await response.Content.ReadAsStringAsync();
-            var matches = history.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(line => line.Contains(query, StringComparison.OrdinalIgnoreCase)).Take(100).ToArray();
-            var result = matches.Length == 0
-                ? $"No plain-text matches for '{query}'. Try a shorter hash or version number."
-                : $"Found {matches.Length} matching deployment record(s):\n\n" + string.Join("\n\n", matches);
-            BuildResults.Text = result;
-            SearchStatus.Text = matches.Length == 0 ? "History loaded; no matching records found." : $"Found {matches.Length} matching deployment record(s). Open Build library for details.";
-            SetStatus(matches.Length == 0 ? "Search complete · no matches" : $"Search complete · {matches.Length} match(es)", true);
+            _lastResults = await _services.BuildFinder.SearchAsync(query);
+            if (_lastResults.Count == 0)
+            {
+                BuildResults.Text = $"No parsed WindowsPlayer builds matched '{query}'.";
+                SearchStatus.Text = "History loaded, but no matching build records were parsed.";
+                SetStatus("Search complete · no matches", true);
+                return;
+            }
+
+            BuildResults.Text = string.Join(Environment.NewLine + Environment.NewLine, _lastResults.Take(100).Select(build =>
+                $"Channel: {build.Channel}{Environment.NewLine}Version: {build.Version}{Environment.NewLine}Deployment ID: {build.VersionGuid}{Environment.NewLine}Git hash: {build.GitHash}{Environment.NewLine}Date: {build.Timestamp?.ToLocalTime().ToString("g") ?? "Not present in history"}"));
+            SearchStatus.Text = $"Found {_lastResults.Count} parsed deployment record(s).";
+            SetStatus($"Search complete · {_lastResults.Count} match(es)", true);
         }
         catch (Exception ex)
         {
@@ -93,8 +96,7 @@ public partial class MainWindow : Window
         try
         {
             var fileName = $"deployment-search-{DateTime.Now:yyyyMMdd-HHmmss}.txt";
-            var path = Path.Combine(_dataRoot, fileName);
-            File.WriteAllText(path, result);
+            File.WriteAllText(Path.Combine(_dataRoot, fileName), result);
             SetStatus($"Saved {fileName}", true);
         }
         catch (Exception ex) { SetStatus("Save failed: " + ex.Message, false); }
