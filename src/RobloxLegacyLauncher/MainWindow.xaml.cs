@@ -56,7 +56,7 @@ public partial class MainWindow : Window
             using var response = await Http.GetAsync(HistoryUrl);
             response.EnsureSuccessStatusCode();
             var history = await response.Content.ReadAsStringAsync();
-            var matches = history.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries)
+            var matches = history.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 .Where(line => line.Contains(query, StringComparison.OrdinalIgnoreCase)).Take(100).ToArray();
             var result = matches.Length == 0
                 ? $"No plain-text matches for '{query}'. Try a shorter hash or version number."
@@ -79,6 +79,24 @@ public partial class MainWindow : Window
     {
         FooterStatus.Text = "●  " + message;
         FooterStatus.Foreground = new SolidColorBrush(success ? Color.FromRgb(112, 213, 165) : Color.FromRgb(240, 163, 109));
+    }
+
+    private void SaveResults_Click(object sender, RoutedEventArgs e)
+    {
+        var result = BuildResults.Text;
+        if (string.IsNullOrWhiteSpace(result) || result == "No search performed yet.")
+        {
+            SetStatus("Run a search before saving results.", false);
+            return;
+        }
+        try
+        {
+            var fileName = $"deployment-search-{DateTime.Now:yyyyMMdd-HHmmss}.txt";
+            var path = Path.Combine(_dataRoot, fileName);
+            File.WriteAllText(path, result);
+            SetStatus($"Saved {fileName}", true);
+        }
+        catch (Exception ex) { SetStatus("Save failed: " + ex.Message, false); }
     }
 
     private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
