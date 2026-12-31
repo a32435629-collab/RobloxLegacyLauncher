@@ -1,1 +1,10 @@
-<UserControl x:Class="RobloxLegacyLauncher.Views.BuildDetailsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"><Grid /></UserControl>
+<UserControl x:Class="RobloxLegacyLauncher.Views.BuildDetailsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Grid Background="#090D16" Margin="8"><StackPanel>
+<TextBlock Text="BUILD DETAILS" Foreground="#8995AA" FontSize="11" FontWeight="Bold"/><TextBlock Text="{Binding Build.DisplayName, TargetNullValue=No build selected}" Foreground="#E8EDF8" FontSize="28" FontWeight="SemiBold" Margin="0,7,0,18"/>
+<Border Background="#111827" BorderBrush="#202B3D" BorderThickness="1" CornerRadius="14" Padding="20"><StackPanel>
+<TextBlock Text="{Binding Build.VersionGuid, StringFormat=Deployment: {0}}" Foreground="#C8D2E5" Margin="0,0,0,8"/><TextBlock Text="{Binding Build.GitHash, StringFormat=Git hash: {0}}" Foreground="#C8D2E5" Margin="0,0,0,8"/><TextBlock Text="{Binding Status}" Foreground="#A9B7FF" Margin="0,8,0,12"/>
+<TextBlock Text="PACKAGES" Foreground="#8995AA" FontSize="10" FontWeight="Bold"/>
+<ListBox ItemsSource="{Binding Manifest.Files}" Background="#0B1220" Foreground="#EDF2FF" BorderBrush="#2A3850" MinHeight="280">
+<ListBox.ItemTemplate><DataTemplate><StackPanel Margin="6"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding CompressedSize, StringFormat=Compressed: {0:N0} bytes}" Foreground="#8995AA" FontSize="11"/><TextBlock Text="{Binding Md5, StringFormat=MD5: {0}}" Foreground="#8995AA" FontSize="11"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
+</StackPanel></Border>
+</StackPanel></Grid></UserControl>
