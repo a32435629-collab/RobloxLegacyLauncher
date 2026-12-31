@@ -22,15 +22,16 @@ public sealed class RobloxHttpClient : IDisposable
     public static SocketsHttpHandler CreateHandler() => new()
     {
         AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
-        ConnectTimeout = TimeSpan.FromSeconds(30),
-        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-        PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
-        MaxConnectionsPerServer = 8,
+        ConnectTimeout = TimeSpan.FromSeconds(45),
+        PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        PooledConnectionIdleTimeout = TimeSpan.FromMinutes(1),
+        MaxConnectionsPerServer = 2,
         UseProxy = true,
         SslOptions = new SslClientAuthenticationOptions
         {
-            EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
-            // Keep the platform certificate-chain and hostname validation enabled.
+            // TLS 1.2 is broadly supported by Roblox's CDN mirrors and Windows hosts.
+            EnabledSslProtocols = SslProtocols.Tls12
+            // Keep platform certificate-chain and hostname validation enabled.
         }
     };
 
