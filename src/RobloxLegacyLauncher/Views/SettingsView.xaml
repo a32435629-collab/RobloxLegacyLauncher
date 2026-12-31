@@ -6,6 +6,6 @@
 <TextBlock Text="Default channel" Foreground="#E8EDF8" FontWeight="SemiBold"/><TextBox Text="{Binding Settings.DefaultChannel, UpdateSourceTrigger=PropertyChanged}" Background="#0B1220" Foreground="#EDF2FF" BorderBrush="#2A3850" Padding="11" Margin="0,7,0,16"/>
 <TextBlock Text="Maximum concurrent downloads" Foreground="#E8EDF8" FontWeight="SemiBold"/><TextBox Text="{Binding Settings.MaxConcurrentDownloads, UpdateSourceTrigger=PropertyChanged}" Background="#0B1220" Foreground="#EDF2FF" BorderBrush="#2A3850" Padding="11" Margin="0,7,0,16"/>
 <CheckBox Content="Verify package integrity" IsChecked="{Binding Settings.VerifySha256}" Foreground="#E8EDF8" Margin="0,0,0,16"/>
-<TextBlock Text="{Binding Status}" Foreground="#7ADBB0" Margin="0,0,0,8"/>
+<TextBlock Text="{Binding Status}" Foreground="#7ADBB0" Margin="0,0,0,8"/><Button Content="Save settings" Click="Save_Click" HorizontalAlignment="Left" Padding="14,8"/>
 </StackPanel></Border>
 </StackPanel></Grid></UserControl>
