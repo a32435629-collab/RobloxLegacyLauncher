@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Text.Json;
 using RobloxLegacyLauncher.Core.Interfaces;
 using RobloxLegacyLauncher.Core.Models;
 using RobloxLegacyLauncher.Core.Parsing;
@@ -7,6 +8,7 @@ namespace RobloxLegacyLauncher.Core.Services;
 
 public sealed class DeployHistoryService(HttpClient httpClient, DeployHistoryParser parser) : IDeployHistoryService
 {
+    private const string LatestPlayerEndpoint = "https://clientsettingscdn.roblox.com/v2/client-version/WindowsPlayer";
     private const string CommunityPlayerCsv = "https://raw.githubusercontent.com/CedarCoder1/Roblox-Versions-Archive/main/csv/WinPlayer.csv";
 
     private static readonly string[] HistorySources =
@@ -48,6 +50,28 @@ public sealed class DeployHistoryService(HttpClient httpClient, DeployHistoryPar
     public async Task<IReadOnlyList<RobloxBuild>> GetBuildsAsync(string channel = "WindowsPlayer", CancellationToken cancellationToken = default)
     {
         var combined = parser.Parse(await GetHistoryAsync(cancellationToken), channel).ToList();
+        if (channel.Equals("WindowsPlayer", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var latestJson = await httpClient.GetStringAsync(LatestPlayerEndpoint, cancellationToken);
+                using var document = JsonDocument.Parse(latestJson);
+                var root = document.RootElement;
+                if (root.TryGetProperty("clientVersionUpload", out var uploadElement)
+                    && root.TryGetProperty("version", out var versionElement))
+                {
+                    var upload = uploadElement.GetString() ?? string.Empty;
+                    if (upload.StartsWith("version-", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var guid = upload["version-".Length..];
+                        if (guid.Length >= 14 && guid.All(Uri.IsHexDigit))
+                            combined.Add(new RobloxBuild { Channel = "WindowsPlayer", Version = versionElement.GetString() ?? "Latest", VersionGuid = guid, RawLine = "Live ClientSettings API: " + latestJson });
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException) { /* History remains useful when live lookup is unavailable. */ }
+        }
         if (channel.Equals("WindowsPlayer", StringComparison.OrdinalIgnoreCase))
         {
             try
