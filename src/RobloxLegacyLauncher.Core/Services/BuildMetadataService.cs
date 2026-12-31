@@ -1,3 +1,5 @@
+using System.Net;
+using RobloxLegacyLauncher.Core.Exceptions;
 using RobloxLegacyLauncher.Core.Interfaces;
 using RobloxLegacyLauncher.Core.Models;
 using RobloxLegacyLauncher.Core.Networking;
@@ -9,10 +11,29 @@ public sealed class BuildMetadataService(HttpClient httpClient, BuildManifestPar
 {
     public async Task<BuildManifest> GetManifestAsync(string versionGuid, CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.GetAsync(RobloxEndpoints.Manifest(versionGuid), cancellationToken);
-        response.EnsureSuccessStatusCode();
-        var text = await response.Content.ReadAsStringAsync(cancellationToken);
-        return parser.Parse(text, versionGuid);
+        var failures = new List<string>();
+        foreach (var uri in RobloxEndpoints.GetManifestMirrors(versionGuid))
+        {
+            try
+            {
+                using var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+                {
+                    failures.Add($"{uri.Host}{uri.AbsolutePath}: HTTP {(int)response.StatusCode} ({response.StatusCode})");
+                    continue;
+                }
+                response.EnsureSuccessStatusCode();
+                var text = await response.Content.ReadAsStringAsync(cancellationToken);
+                return parser.Parse(text, versionGuid);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) { failures.Add($"{uri.Host}: {ex.Message}"); }
+        }
+
+        throw new ManifestException(
+            $"Roblox package manifest for version '{versionGuid}' is unavailable from configured official mirrors. " +
+            "The deployment may have been removed from Roblox CDN; an archived copy is required. " +
+            string.Join(" | ", failures));
     }
 
     public IReadOnlyList<BuildPackage> GetKnownPackages(string versionGuid)
