@@ -1,1 +1,6 @@
-namespace RobloxLegacyLauncher.Core.Networking; public sealed class NetworkException : System.Exception { public NetworkException(string message) : base(message) { } }
+namespace RobloxLegacyLauncher.Core.Networking;
+public sealed class NetworkException : Exception
+{
+    public NetworkException(string message) : base(message) { }
+    public NetworkException(string message, Exception innerException) : base(message, innerException) { }
+}
