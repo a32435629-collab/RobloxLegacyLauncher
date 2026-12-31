@@ -124,11 +124,12 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(downloadDirectory);
 
             SetStatus($"Reading Roblox package manifest for {build.Version}…", true);
-            BuildManifest? manifest = null;
-            try { manifest = await _services.Metadata.GetManifestAsync(build.VersionGuid); }
-            catch (Exception ex) { SetStatus($"Package manifest unavailable; using legacy fallback package. {ex.Message}", false); }
+            // Do not guess package URLs when a deployment manifest is unavailable.
+            // Old Roblox deployments are often removed from the CDN; fail with a clear
+            // availability error rather than attempting an unverified RobloxApp.zip URL.
+            var manifest = await _services.Metadata.GetManifestAsync(build.VersionGuid);
 
-            var packages = manifest?.Files
+            var packages = manifest.Files
                 .Where(file => file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                 .Select(file => new BuildPackage
                 {
@@ -138,15 +139,10 @@ public partial class MainWindow : Window
                     ExpectedMd5 = file.Md5,
                     ExpectedCompressedSize = file.CompressedSize
                 })
-                .ToArray() ?? [];
+                .ToArray();
 
             if (packages.Length == 0)
-            {
-                packages = _services.Metadata.GetKnownPackages(build.VersionGuid)
-                    .Where(package => package.Name.Equals("RobloxApp.zip", StringComparison.OrdinalIgnoreCase))
-                    .ToArray();
-            }
-            if (packages.Length == 0) throw new InvalidDataException("The manifest contains no downloadable ZIP packages.");
+                throw new InvalidDataException("The Roblox package manifest contains no downloadable ZIP packages.");
 
             var downloaded = new string[packages.Length];
             using (var semaphore = new SemaphoreSlim(3, 3))
