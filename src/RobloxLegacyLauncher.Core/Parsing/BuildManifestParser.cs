@@ -14,13 +14,13 @@ public sealed class BuildManifestParser
         if (string.IsNullOrWhiteSpace(versionGuid))
             throw new ArgumentException("Version identifier is required.", nameof(versionGuid));
 
-        var lines = text.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries)
+        var lines = text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())
             .Where(line => line.Length > 0)
             .ToArray();
 
-        if (lines.Length < 1)
-            throw new FormatException("The Roblox package manifest is empty.");
+        if (lines.Length < 5)
+            throw new FormatException("The Roblox package manifest is empty or incomplete.");
 
         var schemaVersion = lines[0];
         var files = new List<BuildFile>();
@@ -28,7 +28,7 @@ public sealed class BuildManifestParser
         {
             var name = lines[i];
             var md5 = lines[i + 1];
-            if (name.Contains('/') || name.Contains('\\\\') || name is "." or ".." ||
+            if (name.Contains('/') || name.Contains('\\') || name is "." or ".." ||
                 !Md5Pattern.IsMatch(md5) ||
                 !long.TryParse(lines[i + 2], NumberStyles.None, CultureInfo.InvariantCulture, out var compressed) ||
                 !long.TryParse(lines[i + 3], NumberStyles.None, CultureInfo.InvariantCulture, out var decompressed))
