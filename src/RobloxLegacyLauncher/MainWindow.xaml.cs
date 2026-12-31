@@ -236,6 +236,7 @@ public partial class MainWindow : Window
             "content-textures3.zip" => Path.Combine("PlatformContent", "pc", "textures"),
             "content-terrain.zip" => Path.Combine("PlatformContent", "pc", "terrain"),
             "content-platform-fonts.zip" => Path.Combine("PlatformContent", "pc", "fonts"),
+            "content-platform-dictionaries.zip" => Path.Combine("PlatformContent", "pc", "shared_compression_dictionaries"),
             "extracontent-luapackages.zip" => Path.Combine("ExtraContent", "LuaPackages"),
             "extracontent-translations.zip" => Path.Combine("ExtraContent", "translations"),
             "extracontent-models.zip" => Path.Combine("ExtraContent", "models"),
