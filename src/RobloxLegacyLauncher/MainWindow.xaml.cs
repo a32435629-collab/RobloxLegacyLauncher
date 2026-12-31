@@ -173,8 +173,15 @@ public partial class MainWindow : Window
             SetStatus("Extracting Roblox client packages…", true);
             if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, true);
             Directory.CreateDirectory(stagingDirectory);
-            foreach (var archive in downloaded)
-                ZipFile.ExtractToDirectory(archive, stagingDirectory, true);
+            for (var i = 0; i < downloaded.Length; i++)
+            {
+                var packageName = packages[i].Name;
+                var relativeDirectory = GetPackageExtractionDirectory(packageName);
+                if (relativeDirectory is null) continue; // Optional runtime installer package.
+                var destination = Path.Combine(stagingDirectory, relativeDirectory);
+                Directory.CreateDirectory(destination);
+                ZipFile.ExtractToDirectory(downloaded[i], destination, true);
+            }
 
             var playerPath = Directory.EnumerateFiles(stagingDirectory, "RobloxPlayerBeta.exe", SearchOption.AllDirectories).FirstOrDefault();
             if (playerPath is null)
@@ -210,6 +217,33 @@ public partial class MainWindow : Window
             _isInstalling = false;
             DownloadInstallButton.IsEnabled = true;
         }
+    }
+
+    private static string? GetPackageExtractionDirectory(string packageName)
+    {
+        return packageName.ToLowerInvariant() switch
+        {
+            "robloxapp.zip" or "libraries.zip" or "webview2.zip" or "redist.zip" => "",
+            "shaders.zip" => "shaders",
+            "ssl.zip" => "ssl",
+            "content-avatar.zip" => Path.Combine("content", "avatar"),
+            "content-configs.zip" => Path.Combine("content", "configs"),
+            "content-fonts.zip" => Path.Combine("content", "fonts"),
+            "content-sky.zip" => Path.Combine("content", "sky"),
+            "content-sounds.zip" => Path.Combine("content", "sounds"),
+            "content-textures2.zip" => Path.Combine("content", "textures"),
+            "content-models.zip" => Path.Combine("content", "models"),
+            "content-textures3.zip" => Path.Combine("PlatformContent", "pc", "textures"),
+            "content-terrain.zip" => Path.Combine("PlatformContent", "pc", "terrain"),
+            "content-platform-fonts.zip" => Path.Combine("PlatformContent", "pc", "fonts"),
+            "extracontent-luapackages.zip" => Path.Combine("ExtraContent", "LuaPackages"),
+            "extracontent-translations.zip" => Path.Combine("ExtraContent", "translations"),
+            "extracontent-models.zip" => Path.Combine("ExtraContent", "models"),
+            "extracontent-textures.zip" => Path.Combine("ExtraContent", "textures"),
+            "extracontent-places.zip" => Path.Combine("ExtraContent", "places"),
+            "webview2runtimeinstaller.zip" => null,
+            _ => throw new NotSupportedException($"No extraction destination is defined for Roblox package '{packageName}'.")
+        };
     }
 
     private async Task RefreshSavedBuildsAsync()
