@@ -8,9 +8,41 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobloxLegacyLauncher.Core",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobloxLegacyLauncher.Infrastructure", "src\RobloxLegacyLauncher.Infrastructure\RobloxLegacyLauncher.Infrastructure.csproj", "{E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0003}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobloxLegacyLauncher.Core.Tests", "tests\RobloxLegacyLauncher.Core.Tests\RobloxLegacyLauncher.Core.Tests.csproj", "{E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0011}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobloxLegacyLauncher.Infrastructure.Tests", "tests\RobloxLegacyLauncher.Infrastructure.Tests\RobloxLegacyLauncher.Infrastructure.Tests.csproj", "{E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0012}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobloxLegacyLauncher.Tests", "tests\RobloxLegacyLauncher.Tests\RobloxLegacyLauncher.Tests.csproj", "{E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0013}"
+EndProject
 Global
  GlobalSection(SolutionConfigurationPlatforms) = preSolution
   Debug|Any CPU = Debug|Any CPU
   Release|Any CPU = Release|Any CPU
+ EndGlobalSection
+ GlobalSection(ProjectConfigurationPlatforms) = postSolution
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0001}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0001}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0001}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0001}.Release|Any CPU.Build.0 = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0002}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0002}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0002}.Release|Any CPU.Build.0 = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0003}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0003}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0003}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0003}.Release|Any CPU.Build.0 = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0011}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0011}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0011}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0011}.Release|Any CPU.Build.0 = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0012}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0012}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0012}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0012}.Release|Any CPU.Build.0 = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0013}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0013}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0013}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {E2D1B5A1-49C2-4E34-8B1A-CE0F9F1A0013}.Release|Any CPU.Build.0 = Release|Any CPU
  EndGlobalSection
 EndGlobal
