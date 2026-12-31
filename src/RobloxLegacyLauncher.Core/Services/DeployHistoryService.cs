@@ -86,7 +86,8 @@ public sealed class DeployHistoryService(HttpClient httpClient, DeployHistoryPar
         return combined
             .GroupBy(build => build.VersionGuid, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.OrderByDescending(build => build.Timestamp).First())
-            .OrderByDescending(build => build.Timestamp)
+            .OrderByDescending(build => build.RawLine.StartsWith("Live ClientSettings API:", StringComparison.Ordinal))
+            .ThenByDescending(build => build.Timestamp)
             .ThenByDescending(build => build.Version, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
