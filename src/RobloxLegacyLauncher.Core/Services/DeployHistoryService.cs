@@ -7,6 +7,8 @@ namespace RobloxLegacyLauncher.Core.Services;
 
 public sealed class DeployHistoryService(HttpClient httpClient, DeployHistoryParser parser) : IDeployHistoryService
 {
+    private const string CommunityPlayerCsv = "https://raw.githubusercontent.com/CedarCoder1/Roblox-Versions-Archive/main/csv/WinPlayer.csv";
+
     private static readonly string[] HistorySources =
     [
         "https://setup.rbxcdn.com/DeployHistory.txt",
@@ -45,12 +47,54 @@ public sealed class DeployHistoryService(HttpClient httpClient, DeployHistoryPar
 
     public async Task<IReadOnlyList<RobloxBuild>> GetBuildsAsync(string channel = "WindowsPlayer", CancellationToken cancellationToken = default)
     {
-        var combined = parser.Parse(await GetHistoryAsync(cancellationToken), channel);
+        var combined = parser.Parse(await GetHistoryAsync(cancellationToken), channel).ToList();
+        if (channel.Equals("WindowsPlayer", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var csv = await httpClient.GetStringAsync(CommunityPlayerCsv, cancellationToken);
+                combined.AddRange(ParseCommunityArchive(csv));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (HttpRequestException) { /* Community archive is supplemental; official history remains usable. */ }
+        }
+
         return combined
             .GroupBy(build => build.VersionGuid, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.OrderByDescending(build => build.Timestamp).First())
             .OrderByDescending(build => build.Timestamp)
             .ThenByDescending(build => build.Version, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+    }
+
+    private static IEnumerable<RobloxBuild> ParseCommunityArchive(string csv)
+    {
+        foreach (var line in csv.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries).Skip(1))
+        {
+            // The first three CSV columns are stable and contain no quoted commas.
+            var fields = line.Split(',', 4);
+            if (fields.Length < 3 || !fields[0].StartsWith("version-", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var guid = fields[0]["version-".Length..].Trim();
+            if (guid.Length < 14 || !guid.All(Uri.IsHexDigit))
+                continue;
+
+            DateTimeOffset? timestamp = null;
+            if (DateTimeOffset.TryParseExact(fields[2].Trim(),
+                    new[] { "d/M/yyyy", "dd/MM/yyyy", "d/M/yy", "dd/MM/yy" },
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.AssumeUniversal, out var parsed))
+                timestamp = parsed;
+
+            yield return new RobloxBuild
+            {
+                Channel = "WindowsPlayer",
+                Version = fields[1].Trim(),
+                VersionGuid = guid,
+                Timestamp = timestamp,
+                RawLine = "Community archive CSV: " + line
+            };
+        }
     }
 }
