@@ -40,7 +40,7 @@ public sealed class BuildManifestParser
                 Md5 = md5.ToLowerInvariant(),
                 CompressedSize = compressed,
                 DecompressedSize = decompressed,
-                Uri = new Uri($"https://setup.rbxcdn.com/{Uri.EscapeDataString(versionGuid)}-{Uri.EscapeDataString(name)}")
+                Uri = new Uri($"https://setup.rbxcdn.com/version-{Uri.EscapeDataString(versionGuid)}-{Uri.EscapeDataString(name)}")
             });
         }
 
