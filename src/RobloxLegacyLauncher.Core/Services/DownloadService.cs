@@ -32,6 +32,8 @@ public sealed class DownloadService(HttpClient httpClient) : IDownloadService
             }
             await output.FlushAsync(cancellationToken);
             output.Close();
+            if (package.ExpectedCompressedSize is > 0 && new FileInfo(temp).Length != package.ExpectedCompressedSize.Value)
+                throw new DownloadException($"Downloaded size mismatch for '{safeName}'. Expected {package.ExpectedCompressedSize.Value} bytes, received {new FileInfo(temp).Length} bytes.");
             File.Move(temp, destination, true);
             return destination;
         }
