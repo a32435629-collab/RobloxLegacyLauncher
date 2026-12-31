@@ -4,7 +4,7 @@ The launcher reads the public deployment history at https://setup-rbxcdn.github.
 
 Search matches deployment channel, version, deployment GUID and Git hash. Results are parsed into RobloxBuild models and can be selected in the Build Library.
 
-The selected deployment GUID is used to fetch its package manifest from https://setup.rbxcdn.com/{deployment-id}-rbxPkgManifest.txt. Package URLs follow https://setup.rbxcdn.com/{deployment-id}-{package-name}.
+The selected deployment GUID is used to fetch its package manifest from https://setup.rbxcdn.com/version-{deployment-id}-rbxPkgManifest.txt. Package URLs follow https://setup.rbxcdn.com/version-{deployment-id}-{package-name}.
 
 Initial reference build:
 - Channel: WindowsPlayer
