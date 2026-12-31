@@ -25,9 +25,11 @@ public sealed class DownloadServiceNetworkingTests
             new Uri("https://setup.rbxcdn.com/version-test-RobloxApp.zip"));
 
         Assert.Contains(mirrors, uri => uri.Host == "setup.rbxcdn.com");
+        Assert.Contains(mirrors, uri => uri.Host == "setup-aws.rbxcdn.com");
         Assert.Contains(mirrors, uri => uri.Host == "setup-ak.rbxcdn.com");
-        Assert.Contains(mirrors, uri => uri.Host == "setup-cfly.rbxcdn.com");
         Assert.Contains(mirrors, uri => uri.Host == "roblox-setup.cachefly.net");
+        Assert.Contains(mirrors, uri => uri.Host == "roblox-setup.cachefly.net");
+        Assert.Contains(mirrors, uri => uri.AbsolutePath == "/channel/common/version-test-RobloxApp.zip");
         Assert.Contains(mirrors, uri =>
             uri.Host == "s3.amazonaws.com" &&
             uri.AbsolutePath == "/setup.roblox.com/version-test-RobloxApp.zip");
