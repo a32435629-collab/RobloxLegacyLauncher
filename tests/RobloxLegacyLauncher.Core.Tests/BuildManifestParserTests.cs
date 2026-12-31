@@ -27,7 +27,7 @@ public sealed class BuildManifestParserTests
         Assert.Equal("d41d8cd98f00b204e9800998ecf8427e", parsed.Files[0].Md5);
         Assert.Equal(12345, parsed.Files[0].CompressedSize);
         Assert.Equal(67890, parsed.Files[0].DecompressedSize);
-        Assert.Equal("https://setup.rbxcdn.com/f4ef37727acd4f8a-RobloxApp.zip", parsed.Files[0].Uri.AbsoluteUri);
+        Assert.Equal("https://setup.rbxcdn.com/version-f4ef37727acd4f8a-RobloxApp.zip", parsed.Files[0].Uri.AbsoluteUri);
     }
 
     [Fact]
