@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using RobloxLegacyLauncher.Core.Interfaces;
 using RobloxLegacyLauncher.Core.Models;
 
