@@ -9,7 +9,7 @@ namespace RobloxLegacyLauncher.Core.Services;
 
 public sealed class DownloadService(HttpClient httpClient) : IDownloadService
 {
-    private readonly HttpRetryPolicy _retry = new(maxRetries: 3, baseDelay: TimeSpan.FromSeconds(1));
+    private readonly HttpRetryPolicy _retry = new(maxRetries: 2, baseDelay: TimeSpan.FromSeconds(1));
 
     public async Task<string> DownloadAsync(
         BuildPackage package,
@@ -29,65 +29,71 @@ public sealed class DownloadService(HttpClient httpClient) : IDownloadService
 
         var destination = Path.Combine(destinationDirectory, safeName);
         var temp = destination + ".partial";
+        var failures = new List<string>();
 
-        try
+        foreach (var mirror in RobloxEndpoints.GetPackageMirrors(package.DownloadUri))
         {
-            await _retry.ExecuteAsync(async token =>
+            cancellationToken.ThrowIfCancellationRequested();
+            try
             {
-                TryDelete(temp);
-                using var request = new HttpRequestMessage(HttpMethod.Get, package.DownloadUri)
+                await _retry.ExecuteAsync(async token =>
                 {
-                    Version = HttpVersion.Version20,
-                    VersionPolicy = HttpVersionPolicy.RequestVersionOrLower
-                };
+                    TryDelete(temp);
+                    using var request = new HttpRequestMessage(HttpMethod.Get, mirror)
+                    {
+                        Version = HttpVersion.Version11,
+                        VersionPolicy = HttpVersionPolicy.RequestVersionExact
+                    };
+                    using var response = await httpClient.SendAsync(
+                        request, HttpCompletionOption.ResponseHeadersRead, token);
+                    response.EnsureSuccessStatusCode();
 
-                using var response = await httpClient.SendAsync(
-                    request, HttpCompletionOption.ResponseHeadersRead, token);
-                response.EnsureSuccessStatusCode();
+                    var total = response.Content.Headers.ContentLength;
+                    await using var input = await response.Content.ReadAsStreamAsync(token);
+                    await using var output = new FileStream(
+                        temp, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
 
-                var total = response.Content.Headers.ContentLength;
-                await using var input = await response.Content.ReadAsStreamAsync(token);
-                await using var output = new FileStream(
-                    temp, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+                    var buffer = new byte[81920];
+                    long received = 0;
+                    int read;
+                    while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), token)) > 0)
+                    {
+                        await output.WriteAsync(buffer.AsMemory(0, read), token);
+                        received += read;
+                        progress?.Report(new DownloadProgressInfo(received, total, safeName));
+                    }
 
-                var buffer = new byte[81920];
-                long received = 0;
-                int read;
-                while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), token)) > 0)
+                    await output.FlushAsync(token);
+                    return true;
+                }, cancellationToken);
+
+                var downloadedSize = new FileInfo(temp).Length;
+                if (package.ExpectedCompressedSize is > 0 &&
+                    downloadedSize != package.ExpectedCompressedSize.Value)
                 {
-                    await output.WriteAsync(buffer.AsMemory(0, read), token);
-                    received += read;
-                    progress?.Report(new DownloadProgressInfo(received, total, safeName));
+                    throw new DownloadException(
+                        $"Downloaded size mismatch for '{safeName}'. Expected " +
+                        $"{package.ExpectedCompressedSize.Value} bytes, received {downloadedSize} bytes.");
                 }
 
-                await output.FlushAsync(token);
-                return true;
-            }, cancellationToken);
-
-            var downloadedSize = new FileInfo(temp).Length;
-            if (package.ExpectedCompressedSize is > 0 &&
-                downloadedSize != package.ExpectedCompressedSize.Value)
-            {
-                throw new DownloadException(
-                    $"Downloaded size mismatch for '{safeName}'. Expected " +
-                    $"{package.ExpectedCompressedSize.Value} bytes, received {downloadedSize} bytes.");
+                File.Move(temp, destination, overwrite: true);
+                return destination;
             }
+            catch (OperationCanceledException)
+            {
+                TryDelete(temp);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                TryDelete(temp);
+                failures.Add($"{mirror.Host}: {GetExceptionDetails(ex)}");
+            }
+        }
 
-            File.Move(temp, destination, overwrite: true);
-            return destination;
-        }
-        catch (OperationCanceledException)
-        {
-            TryDelete(temp);
-            throw;
-        }
-        catch (Exception ex)
-        {
-            TryDelete(temp);
-            var details = GetExceptionDetails(ex);
-            throw new DownloadException(
-                $"Failed to download '{safeName}' from {package.DownloadUri}. {details}", ex);
-        }
+        throw new DownloadException(
+            $"Could not download '{safeName}' from any Roblox CDN mirror. " +
+            string.Join(" | ", failures));
     }
 
     private static string GetExceptionDetails(Exception exception)
