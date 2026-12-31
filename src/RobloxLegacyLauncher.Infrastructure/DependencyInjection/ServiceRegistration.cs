@@ -1,1 +1,34 @@
-namespace RobloxLegacyLauncher.Infrastructure.DependencyInjection; public static class ServiceRegistration { }
+using RobloxLegacyLauncher.Core.Interfaces;
+using RobloxLegacyLauncher.Core.Parsing;
+using RobloxLegacyLauncher.Core.Services;
+using RobloxLegacyLauncher.Infrastructure.FileSystem;
+
+namespace RobloxLegacyLauncher.Infrastructure.DependencyInjection;
+
+public sealed record LauncherServices(
+    IDeployHistoryService DeployHistory,
+    IBuildFinder BuildFinder,
+    IBuildMetadataService Metadata,
+    IDownloadService Downloads,
+    IIntegrityService Integrity,
+    ILocalStorageService Storage,
+    PathProvider Paths,
+    DirectoryManager Directories);
+
+public static class ServiceRegistration
+{
+    public static LauncherServices Create(HttpClient? httpClient = null, string? dataDirectory = null)
+    {
+        var http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("RobloxLegacyLauncher/0.2");
+        var parser = new DeployHistoryParser();
+        var history = new DeployHistoryService(http, parser);
+        var paths = new PathProvider(dataDirectory);
+        var directories = new DirectoryManager(paths);
+        directories.EnsureCreated();
+        return new LauncherServices(history, new RobloxBuildFinder(history),
+            new BuildMetadataService(http, new BuildManifestParser()),
+            new DownloadService(http), new IntegrityService(),
+            new LocalStorageService(paths.Root), paths, directories);
+    }
+}
