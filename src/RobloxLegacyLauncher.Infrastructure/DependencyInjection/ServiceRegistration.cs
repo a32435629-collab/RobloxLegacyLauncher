@@ -13,6 +13,7 @@ public sealed record LauncherServices(
     IDownloadService Downloads,
     IIntegrityService Integrity,
     ILocalStorageService Storage,
+    ILegacyArchiveService LegacyArchive,
     PathProvider Paths,
     DirectoryManager Directories);
 
@@ -28,12 +29,13 @@ public static class ServiceRegistration
             http.DefaultRequestHeaders.UserAgent.ParseAdd("RobloxLegacyLauncher/0.2");
         var parser = new DeployHistoryParser();
         var history = new DeployHistoryService(http, parser);
+        var archive = new LegacyArchiveService(http);
         var paths = new PathProvider(dataDirectory);
         var directories = new DirectoryManager(paths);
         directories.EnsureCreated();
-        return new LauncherServices(history, new RobloxBuildFinder(history),
+        return new LauncherServices(history, new RobloxBuildFinder(history, archive),
             new BuildMetadataService(http, new BuildManifestParser()),
             new DownloadService(http), new IntegrityService(),
-            new LocalStorageService(paths.Root), paths, directories);
+            new LocalStorageService(paths.Root), archive, paths, directories);
     }
 }
