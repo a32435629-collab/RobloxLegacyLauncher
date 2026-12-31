@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private IReadOnlyList<RobloxBuild> _lastResults = Array.Empty<RobloxBuild>();
     private IReadOnlyList<RobloxBuild> _savedBuilds = Array.Empty<RobloxBuild>();
     private bool _isInstalling;
+    private bool _librarySearchStarted;
 
     public MainWindow()
     {
@@ -49,7 +50,17 @@ public partial class MainWindow : Window
         PageEyebrow.Text = page.ToUpperInvariant();
         PageTitle.Text = page switch { "Overview" => "Welcome back.", "Library" => "Build library.", "Downloads" => "Downloads.", "Settings" => "Preferences.", _ => page };
         PageSubtitle.Text = page switch { "Overview" => "Manage classic Roblox clients in one place.", "Library" => "Discover and install historical Windows Player releases.", "Downloads" => "Track build downloads and installed clients.", "Settings" => "Configure your local launcher workspace.", _ => "" };
-        if (page == "Library") _ = RefreshSavedBuildsAsync();
+        if (page == "Library")
+        {
+            _ = RefreshSavedBuildsAsync();
+            if (!_librarySearchStarted)
+            {
+                _librarySearchStarted = true;
+                LibraryQuery.Text = string.Empty;
+                BuildResults.Text = "Loading the Windows Player archive…";
+                FindBuild_Click(LibraryQuery, new RoutedEventArgs());
+            }
+        }
     }
 
     private async void FindBuild_Click(object sender, RoutedEventArgs e)
