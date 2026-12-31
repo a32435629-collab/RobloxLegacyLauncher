@@ -14,4 +14,4 @@ Installed files: %LOCALAPPDATA%\\RobloxLegacyLauncher\\builds\\<deployment-id>
 
 If the manifest is unavailable, the launcher may attempt the legacy RobloxApp.zip fallback. That fallback has no manifest checksum and is explicitly unverified. A failed download, checksum mismatch, or missing player executable prevents the build from being marked installed.
 
-The current installer extracts listed ZIP packages into one version-specific root. Some historical deployments may require package-specific extraction rules.
+The installer maps each known package to its Roblox client directory (for example content\\textures, PlatformContent\\pc\\textures, ExtraContent\\models, shaders and ssl). Unknown package names are rejected rather than extracted into an incorrect directory.
