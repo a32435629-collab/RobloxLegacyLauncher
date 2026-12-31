@@ -19,4 +19,19 @@ public sealed class IntegrityService : IIntegrityService
         var actual = await ComputeSha256Async(filePath, cancellationToken);
         return CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actual), Convert.FromHexString(expectedSha256));
     }
+
+    public async Task<string> ComputeMd5Async(string filePath, CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(filePath)) throw new FileNotFoundException("File to hash was not found.", filePath);
+        await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
+        var hash = await MD5.HashDataAsync(stream, cancellationToken);
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    public async Task<bool> VerifyMd5Async(string filePath, string expectedMd5, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(expectedMd5) || expectedMd5.Length != 32 || !expectedMd5.All(Uri.IsHexDigit)) return false;
+        var actual = await ComputeMd5Async(filePath, cancellationToken);
+        return CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actual), Convert.FromHexString(expectedMd5));
+    }
 }
