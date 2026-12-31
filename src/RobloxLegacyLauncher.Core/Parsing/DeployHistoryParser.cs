@@ -6,17 +6,17 @@ namespace RobloxLegacyLauncher.Core.Parsing;
 
 public sealed class DeployHistoryParser
 {
-    private static readonly Regex Hash = new(@"(?i)\\b[0-9a-f]{14,32}\\b", RegexOptions.Compiled);
-    private static readonly Regex Git = new(@"(?i)\\b[0-9a-f]{40}\\b", RegexOptions.Compiled);
-    private static readonly Regex Version = new(@"\\b\\d+\\.\\d+\\.\\d+\\.\\d+\\b", RegexOptions.Compiled);
-    private static readonly Regex FileVersion = new(@"file ver(?:s|i)on:\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex Date = new(@"\\d{1,2}/\\d{1,2}/\\d{4}\\s+\\d{1,2}:\\d{2}:\\d{2}\\s+[AP]M", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex Hash = new(@"(?i)\b[0-9a-f]{14,32}\b", RegexOptions.Compiled);
+    private static readonly Regex Git = new(@"(?i)\b[0-9a-f]{40}\b", RegexOptions.Compiled);
+    private static readonly Regex Version = new(@"\b\d+\.\d+\.\d+\.\d+\b", RegexOptions.Compiled);
+    private static readonly Regex FileVersion = new(@"file ver(?:s|i)on:\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex Date = new(@"\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2}:\d{2}\s+[AP]M", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public IReadOnlyList<RobloxBuild> Parse(string text, string channel = "WindowsPlayer")
     {
         ArgumentNullException.ThrowIfNull(text);
         var results = new List<RobloxBuild>();
-        foreach (var raw in text.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var raw in text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
             var line = raw.Trim();
             if (line.Length == 0) continue;
