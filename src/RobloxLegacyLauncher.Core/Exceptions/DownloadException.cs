@@ -1,1 +1,5 @@
-namespace RobloxLegacyLauncher.Core.Exceptions; public sealed class DownloadException : System.Exception { public DownloadException(string message) : base(message) { } }
+namespace RobloxLegacyLauncher.Core.Exceptions;
+public sealed class DownloadException : Exception
+{
+    public DownloadException(string message, Exception? innerException = null) : base(message, innerException) { }
+}
