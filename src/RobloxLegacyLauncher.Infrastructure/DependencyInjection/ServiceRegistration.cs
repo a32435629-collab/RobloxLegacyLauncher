@@ -1,4 +1,5 @@
 using RobloxLegacyLauncher.Core.Interfaces;
+using RobloxLegacyLauncher.Core.Networking;
 using RobloxLegacyLauncher.Core.Parsing;
 using RobloxLegacyLauncher.Core.Services;
 using RobloxLegacyLauncher.Infrastructure.FileSystem;
@@ -19,8 +20,12 @@ public static class ServiceRegistration
 {
     public static LauncherServices Create(HttpClient? httpClient = null, string? dataDirectory = null)
     {
-        var http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("RobloxLegacyLauncher/0.2");
+        var http = httpClient ?? new HttpClient(RobloxHttpClient.CreateHandler(), disposeHandler: true)
+        {
+            Timeout = TimeSpan.FromMinutes(10)
+        };
+        if (!http.DefaultRequestHeaders.UserAgent.Any())
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("RobloxLegacyLauncher/0.2");
         var parser = new DeployHistoryParser();
         var history = new DeployHistoryService(http, parser);
         var paths = new PathProvider(dataDirectory);
