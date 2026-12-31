@@ -1,7 +1,7 @@
 <UserControl x:Class="RobloxLegacyLauncher.Views.HomeView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 <UserControl.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#E8EDF8"/></Style></UserControl.Resources>
 <Grid Background="#090D16" Margin="8"><StackPanel>
-<TextBlock Text="OVERVIEW" Foreground="#8995AA" FontSize="11" FontWeight="Bold"/>
+<DockPanel><TextBlock Text="OVERVIEW" Foreground="#8995AA" FontSize="11" FontWeight="Bold"/><Button DockPanel.Dock="Right" Content="Refresh" Click="Refresh_Click" Padding="12,6"/></DockPanel>
 <TextBlock Text="Welcome back." FontSize="30" FontWeight="SemiBold" Margin="0,7,0,20"/>
 <Border Background="#17213A" BorderBrush="#34446C" BorderThickness="1" CornerRadius="16" Padding="24">
 <StackPanel><TextBlock Text="YOUR ROBLOX ARCHIVE" Foreground="#A9B7FF" FontSize="10" FontWeight="Bold"/><TextBlock Text="Find your favorite era." FontSize="25" FontWeight="Bold" Margin="0,8,0,6"/><TextBlock Text="Search, download and keep historical Windows Player clients in a local library." Foreground="#B7C2DA" TextWrapping="Wrap"/></StackPanel>
