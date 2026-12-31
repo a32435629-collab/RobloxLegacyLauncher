@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private readonly string _dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RobloxLegacyLauncher");
     private readonly LauncherServices _services;
     private IReadOnlyList<RobloxBuild> _lastResults = Array.Empty<RobloxBuild>();
+    private IReadOnlyList<RobloxBuild> _savedBuilds = Array.Empty<RobloxBuild>();
     private bool _isInstalling;
 
     public MainWindow()
@@ -109,54 +110,84 @@ public partial class MainWindow : Window
         {
             var downloadDirectory = Path.Combine(_dataRoot, "downloads", build.VersionGuid);
             var installDirectory = Path.Combine(_dataRoot, "builds", build.VersionGuid);
+            var stagingDirectory = installDirectory + ".installing";
             Directory.CreateDirectory(downloadDirectory);
-            Directory.CreateDirectory(installDirectory);
 
-            SetStatus($"Reading package manifest for {build.Version}…", true);
+            SetStatus($"Reading Roblox package manifest for {build.Version}…", true);
             BuildManifest? manifest = null;
             try { manifest = await _services.Metadata.GetManifestAsync(build.VersionGuid); }
-            catch (Exception ex) { SetStatus($"Manifest unavailable; downloading known client package. {ex.Message}", false); }
+            catch (Exception ex) { SetStatus($"Package manifest unavailable; using legacy fallback package. {ex.Message}", false); }
 
-            var package = _services.Metadata.GetKnownPackages(build.VersionGuid)
-                .FirstOrDefault(x => x.Name.Equals("RobloxApp.zip", StringComparison.OrdinalIgnoreCase));
-            if (package is null) throw new InvalidOperationException("RobloxApp.zip is not listed as a supported package.");
+            var packages = manifest?.Files
+                .Where(file => file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                .Select(file => new BuildPackage
+                {
+                    Name = file.Name,
+                    DestinationFileName = file.Name,
+                    DownloadUri = file.Uri,
+                    ExpectedMd5 = file.Md5,
+                    ExpectedCompressedSize = file.CompressedSize
+                })
+                .ToArray() ?? [];
 
-            var progress = new Progress<DownloadProgressInfo>(info =>
+            if (packages.Length == 0)
             {
-                var mb = info.BytesReceived / 1024d / 1024d;
-                var total = info.TotalBytes is > 0 ? $" / {info.TotalBytes.Value / 1024d / 1024d:F1} MB" : "";
-                SetStatus($"Downloading {info.FileName}: {mb:F1} MB{total}", true);
-            });
-            var archivePath = await _services.Downloads.DownloadAsync(package, downloadDirectory, progress);
-
-            var manifestFile = manifest?.Files.FirstOrDefault(x =>
-                Path.GetFileName(x.Name).Equals(package.Name, StringComparison.OrdinalIgnoreCase));
-            if (!string.IsNullOrWhiteSpace(manifestFile?.Sha256))
-            {
-                SetStatus("Verifying package SHA-256…", true);
-                if (!await _services.Integrity.VerifySha256Async(archivePath, manifestFile.Sha256))
-                    throw new InvalidDataException("SHA-256 verification failed. The archive will not be installed.");
-                SetStatus("SHA-256 verified.", true);
+                packages = _services.Metadata.GetKnownPackages(build.VersionGuid)
+                    .Where(package => package.Name.Equals("RobloxApp.zip", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
             }
-            else
+            if (packages.Length == 0) throw new InvalidDataException("The manifest contains no downloadable ZIP packages.");
+
+            var downloaded = new string[packages.Length];
+            using (var semaphore = new SemaphoreSlim(3, 3))
             {
-                SetStatus("No SHA-256 for this package was provided by the manifest; integrity is unverified.", false);
+                var completed = 0;
+                var tasks = packages.Select(async (package, index) =>
+                {
+                    await semaphore.WaitAsync();
+                    try
+                    {
+                        SetStatus($"Downloading {index + 1}/{packages.Length}: {package.Name}", true);
+                        var packageProgress = new Progress<DownloadProgressInfo>(info =>
+                            SetStatus($"Downloading {package.Name}: {info.BytesReceived / 1024d / 1024d:F1} MB", true));
+                        var filePath = await _services.Downloads.DownloadAsync(package, downloadDirectory, packageProgress);
+                        if (!string.IsNullOrWhiteSpace(package.ExpectedMd5))
+                        {
+                            SetStatus($"Verifying {package.Name}…", true);
+                            if (!await _services.Integrity.VerifyMd5Async(filePath, package.ExpectedMd5))
+                                throw new InvalidDataException($"MD5 verification failed for {package.Name}. The package will not be installed.");
+                        }
+                        else
+                        {
+                            SetStatus($"Downloaded {package.Name}; manifest supplied no checksum.", false);
+                        }
+                        downloaded[index] = filePath;
+                        var count = Interlocked.Increment(ref completed);
+                        SetStatus($"Downloaded and checked {count}/{packages.Length} packages.", true);
+                    }
+                    finally { semaphore.Release(); }
+                });
+                await Task.WhenAll(tasks);
             }
 
-            SetStatus("Extracting Roblox client…", true);
-            if (Directory.Exists(installDirectory)) Directory.Delete(installDirectory, true);
-            Directory.CreateDirectory(installDirectory);
-            ZipFile.ExtractToDirectory(archivePath, installDirectory, true);
+            SetStatus("Extracting Roblox client packages…", true);
+            if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, true);
+            Directory.CreateDirectory(stagingDirectory);
+            foreach (var archive in downloaded)
+                ZipFile.ExtractToDirectory(archive, stagingDirectory, true);
 
-            var playerPath = Directory.EnumerateFiles(installDirectory, "RobloxPlayerBeta.exe", SearchOption.AllDirectories).FirstOrDefault();
+            var playerPath = Directory.EnumerateFiles(stagingDirectory, "RobloxPlayerBeta.exe", SearchOption.AllDirectories).FirstOrDefault();
             if (playerPath is null)
             {
-                var launcherPath = Directory.EnumerateFiles(installDirectory, "RobloxPlayerLauncher.exe", SearchOption.AllDirectories).FirstOrDefault();
+                var launcherPath = Directory.EnumerateFiles(stagingDirectory, "RobloxPlayerLauncher.exe", SearchOption.AllDirectories).FirstOrDefault();
                 if (launcherPath is null)
-                    throw new FileNotFoundException("The downloaded archive did not contain RobloxPlayerBeta.exe or RobloxPlayerLauncher.exe.");
+                    throw new FileNotFoundException("Downloaded packages did not contain RobloxPlayerBeta.exe or RobloxPlayerLauncher.exe.");
                 playerPath = launcherPath;
             }
 
+            if (Directory.Exists(installDirectory)) Directory.Delete(installDirectory, true);
+            Directory.Move(stagingDirectory, installDirectory);
+            playerPath = Path.Combine(installDirectory, Path.GetRelativePath(stagingDirectory, playerPath));
             await _services.Storage.SaveBuildAsync(build);
             await RefreshSavedBuildsAsync();
             BuildResults.Text += $"{Environment.NewLine}{Environment.NewLine}Installed to: {installDirectory}{Environment.NewLine}Executable: {playerPath}";
@@ -186,8 +217,9 @@ public partial class MainWindow : Window
         try
         {
             var builds = await _services.Storage.GetBuildsAsync();
-            SavedBuildCount.Text = builds.Count.ToString();
-            SavedBuildList.ItemsSource = builds.OrderByDescending(x => x.Timestamp).Select(x => $"{x.Version}  ·  {x.VersionGuid}").ToArray();
+            _savedBuilds = builds.OrderByDescending(x => x.Timestamp).ToArray();
+            SavedBuildCount.Text = _savedBuilds.Count.ToString();
+            SavedBuildList.ItemsSource = _savedBuilds.Select(x => $"{x.Version}  ·  {x.VersionGuid}").ToArray();
             InstalledBuildCount.Text = Directory.Exists(Path.Combine(_dataRoot, "builds"))
                 ? Directory.GetDirectories(Path.Combine(_dataRoot, "builds")).Length.ToString()
                 : "0";
@@ -229,10 +261,10 @@ public partial class MainWindow : Window
         if (SavedBuildList.SelectedIndex < 0) { SetStatus("Select an installed build first.", false); return; }
         try
         {
-            var buildsDirectory = Path.Combine(_dataRoot, "builds");
-            var folders = Directory.Exists(buildsDirectory) ? Directory.GetDirectories(buildsDirectory) : [];
-            var folder = folders.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ElementAtOrDefault(SavedBuildList.SelectedIndex);
-            if (folder is null) throw new DirectoryNotFoundException("The selected build directory no longer exists.");
+            var selected = _savedBuilds.ElementAtOrDefault(SavedBuildList.SelectedIndex);
+            if (selected is null) throw new InvalidOperationException("The selected saved build is unavailable.");
+            var folder = Path.Combine(_dataRoot, "builds", selected.VersionGuid);
+            if (!Directory.Exists(folder)) throw new DirectoryNotFoundException("The selected build directory no longer exists.");
             var exe = Directory.EnumerateFiles(folder, "RobloxPlayerBeta.exe", SearchOption.AllDirectories).FirstOrDefault()
                 ?? Directory.EnumerateFiles(folder, "RobloxPlayerLauncher.exe", SearchOption.AllDirectories).FirstOrDefault();
             if (exe is null) throw new FileNotFoundException("No Roblox player executable was found in this installation.");
@@ -247,8 +279,7 @@ public partial class MainWindow : Window
         if (SavedBuildList.SelectedIndex < 0) { SetStatus("Select a saved build first.", false); return; }
         try
         {
-            var builds = await _services.Storage.GetBuildsAsync();
-            var selected = builds.OrderByDescending(x => x.Timestamp).ElementAtOrDefault(SavedBuildList.SelectedIndex);
+            var selected = _savedBuilds.ElementAtOrDefault(SavedBuildList.SelectedIndex);
             if (selected is null) return;
             await _services.Storage.RemoveBuildAsync(selected.VersionGuid);
             var folder = Path.Combine(_dataRoot, "builds", selected.VersionGuid);
