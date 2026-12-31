@@ -69,7 +69,7 @@ public sealed class DeployHistoryService(HttpClient httpClient, DeployHistoryPar
 
     private static IEnumerable<RobloxBuild> ParseCommunityArchive(string csv)
     {
-        foreach (var line in csv.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries).Skip(1))
+        foreach (var line in csv.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Skip(1))
         {
             // The first three CSV columns are stable and contain no quoted commas.
             var fields = line.Split(',', 4);
