@@ -4,6 +4,7 @@ public sealed class BuildFile
 {
     public string Name { get; init; } = "";
     public Uri Uri { get; init; } = new("https://setup.rbxcdn.com/");
-    public string? Sha256 { get; init; }
-    public long? Size { get; init; }
+    public string? Md5 { get; init; }
+    public long? CompressedSize { get; init; }
+    public long? DecompressedSize { get; init; }
 }
