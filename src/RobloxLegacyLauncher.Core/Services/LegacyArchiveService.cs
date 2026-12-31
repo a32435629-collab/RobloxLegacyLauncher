@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using System.Net;
 using RobloxLegacyLauncher.Core.Interfaces;
 using RobloxLegacyLauncher.Core.Models;
 
